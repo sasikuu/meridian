@@ -49,6 +49,7 @@ IMF PortWatch ───┘   (cached JSON)                          + src/build.
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+# stop the API server first if it is running (it holds the database open)
 python src/ingest.py      # downloads data (about 1 min first time, cached afterwards)
 python src/build.py       # builds tables and runs quality checks
 pytest -q                 # 11 tests
