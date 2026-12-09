@@ -57,7 +57,7 @@ uvicorn src.api:app --port 8511
 # open http://localhost:8511
 ```
 
-## Limits (stated honestly)
+## Limits 
 
 - Comtrade's free preview API allows one year and 500 rows per request, so the app covers **2 importers (India, Japan) × 6 products × 2018–2023**.
 - The simulator measures exposure. It does **not** model prices, contracts, stockpiles or suppliers' spare capacity.
