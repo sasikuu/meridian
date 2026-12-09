@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MERIDIAN · Global Trade Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+</head>
+<body>
+<div id="map"></div>
+<div class="vignette"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <div class="wordmark">MERIDIAN</div>
+      <div class="tagline">GLOBAL TRADE &amp; SUPPLY-CHAIN INTELLIGENCE</div>
+    </div>
+  </div>
+  <div class="ticker"><div class="ticker-track" id="ticker"></div></div>
+  <div class="clock"><span class="live-dot"></span><span id="clock">--:--:-- UTC</span></div>
+</header>
+
+<aside class="panel left">
+  <div class="panel-label">01 · IMPORTER</div>
+  <div class="seg" id="reporters"></div>
+
+  <div class="panel-label">02 · PRODUCT</div>
+  <div class="products" id="products"></div>
+
+  <div class="panel-label">03 · YEAR</div>
+  <div class="years" id="years"></div>
+
+  <div class="legend">
+    <div><i class="sw amber"></i>Largest supplier</div>
+    <div><i class="sw cyan"></i>Other suppliers</div>
+    <div><i class="sw red"></i>Simulated disruption</div>
+    <div><i class="sw ring"></i>Shipping chokepoint</div>
+  </div>
+</aside>
+
+<aside class="panel right">
+  <div class="eyebrow" id="eyebrow">—</div>
+  <h1 id="title">Loading…</h1>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">IMPORT VALUE</div><div class="v mono" id="k-value">—</div></div>
+    <div class="kpi"><div class="k">SUPPLIER COUNTRIES</div><div class="v mono" id="k-n">—</div></div>
+    <div class="kpi wide">
+      <div class="k">TOP SUPPLIER</div>
+      <div class="v"><span id="k-top">—</span> <span class="mono pill" id="k-topshare">—</span></div>
+    </div>
+  </div>
+
+  <div class="gauge-row">
+    <div id="gauge" class="gauge"></div>
+    <div class="gauge-text">
+      <div class="k">CONCENTRATION · HHI</div>
+      <div class="badge" id="hhi-badge">—</div>
+      <p class="hint">Sum of squared supplier shares. Above 2,500 means a few countries control most supply.</p>
+    </div>
+  </div>
+
+  <div class="panel-label">TOP SUPPLIERS</div>
+  <div class="bars" id="bars"></div>
+
+  <div class="panel-label">HHI · 2018–2023</div>
+  <div id="trend" class="trend"></div>
+</aside>
+
+<section class="dock" id="dock">
+  <nav class="tabs" id="tabs">
+    <button data-tab="sim" class="active">Disruption simulator</button>
+    <button data-tab="alt">Alternative suppliers</button>
+    <button data-tab="alerts">Trade alerts</button>
+    <button data-tab="sea">Shipping chokepoints</button>
+    <button data-tab="quality">Data &amp; quality</button>
+    <button class="collapse" id="collapse" title="Collapse">▾</button>
+  </nav>
+
+  <div class="tab-body active" data-body="sim">
+    <div class="sim">
+      <div class="sim-controls">
+        <div class="k">SUPPLIER HIT</div>
+        <div class="chips" id="sim-suppliers"></div>
+        <div class="k">SUPPLY REDUCTION <span class="mono accent" id="cut-label">50%</span></div>
+        <input type="range" id="cut" min="0" max="100" step="5" value="50">
+        <p class="hint">Measures trade at risk and how much the others would need to grow.
+          Doesn't model prices, contracts or spare capacity.</p>
+      </div>
+      <div class="sim-results">
+        <div class="big"><div class="k">IMPORTS AT RISK</div><div class="v mono red" id="s-lost">—</div></div>
+        <div class="big"><div class="k">SHARE OF TOTAL</div><div class="v mono" id="s-share">—</div></div>
+        <div class="big"><div class="k">NEXT-LARGEST MUST GROW</div><div class="v mono amber" id="s-grow">—</div></div>
+        <div class="big"><div class="k">HHI IF OTHERS FILL GAP</div><div class="v mono" id="s-hhi">—</div></div>
+      </div>
+      <div id="sim-chart" class="sim-chart"></div>
+    </div>
+  </div>
+
+  <div class="tab-body" data-body="alt">
+    <p class="hint" id="alt-hint"></p>
+    <div class="table-wrap"><table id="alt-table"></table></div>
+  </div>
+
+  <div class="tab-body" data-body="alerts">
+    <p class="hint">Supplier flows over $50M that at least doubled or halved from one year to the next.</p>
+    <div class="alerts" id="alerts"></div>
+  </div>
+
+  <div class="tab-body" data-body="sea">
+    <div class="sea">
+      <div class="sea-cards" id="sea-cards"></div>
+      <div id="sea-chart" class="sea-chart"></div>
+    </div>
+  </div>
+
+  <div class="tab-body" data-body="quality">
+    <div class="quality">
+      <div class="checks" id="checks"></div>
+      <div class="sources">
+        <div class="k">SOURCES</div>
+        <ul>
+          <li><b>UN Comtrade</b>: annual imports by partner country, HS 4-digit, 2018–2023, current USD</li>
+          <li><b>World Bank</b>: GDP, Logistics Performance Index, capital-city coordinates</li>
+          <li><b>IMF PortWatch</b>: daily vessel transits through maritime chokepoints</li>
+        </ul>
+        <p class="hint">Arcs connect capital cities and show trade relationships, not actual shipping routes.
+          Comtrade reports Taiwan as "Other Asia, nes". The free API allows one year and 500 rows per request,
+          so the app covers 2 importers × 6 products.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="loader" id="loader"><div><span>◆</span>SYNCING TRADE DATA</div></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

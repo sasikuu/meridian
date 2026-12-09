@@ -1,0 +1,7 @@
+duckdb
+pandas
+requests
+fastapi
+uvicorn[standard]
+httpx
+pytest
